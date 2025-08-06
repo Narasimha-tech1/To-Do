@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Task Tracker with Date & Time</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --main: #4a90e2;
+      --accent: #f5a623;
+      --bg-light: #f7faff;
+      --bg-dark: #23272f;
+      --task-bg-light: #fff;
+      --task-bg-dark: #2d333b;
+      --completed: #9b9b9b;
+      --task-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      --text-light: #222;
+      --text-dark: #ededed;
+    }
+    body[data-theme="light"] {
+      --bg: var(--bg-light);
+      --task-bg: var(--task-bg-light);
+      --text: var(--text-light);
+      --shadow: var(--task-shadow);
+    }
+    body[data-theme="dark"] {
+      --bg: var(--bg-dark);
+      --task-bg: var(--task-bg-dark);
+      --text: var(--text-dark);
+      --shadow: none;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .container {
+      max-width: 420px;
+      margin: 40px auto 60px;
+      background: var(--task-bg);
+      padding: 28px 26px 18px 26px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.3s, color 0.3s;
+      position: relative;
+    }
+    h1 {
+      color: var(--main);
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+    #date-time {
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-bottom: 18px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .input-row input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .input-row input[type="text"]::placeholder {
+      color: #aaa;
+    }
+    .input-row button {
+      background: var(--main);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 16px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .input-row button:hover {
+      background: #3a78c2;
+    }
+    .tasks {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .tasks li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.2s;
+      gap: 6px;
+    }
+    body[data-theme="dark"] .tasks li {
+      border-bottom: 1px solid #3a3c43;
+    }
+    .tasks li:last-child {
+      border-bottom: none;
+    }
+    .task-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .task-info label {
+      text-decoration: none;
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.2s;
+      user-select: none;
+    }
+    .tasks input[type="checkbox"]:checked + label {
+      text-decoration: line-through;
+      color: var(--completed);
+    }
+    .edit-input {
+      font-size: 1rem;
+      flex: 1;
+      padding: 3px 5px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: var(--bg);
+      color: var(--text);
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .task-actions button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 2px 6px;
+      margin-left: 2px;
+      font-size: 1.1rem;
+      color: var(--text);
+      transition: color 0.2s;
+      user-select: none;
+    }
+    .task-actions button:hover {
+      color: var(--main);
+    }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0 0 0;
+      justify-content: center;
+    }
+    .filter-row button {
+      background: #eee;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      color: #333;
+      transition: background-color 0.3s, color 0.3s;
+      user-select: none;
+    }
+    body[data-theme="dark"] .filter-row button {
+      background: #444952;
+      color: #ccc;
+    }
+    .filter-row .active {
+      background: var(--main);
+      color: #fff;
+    }
+    @media (max-width: 480px) {
+      .container {
+        padding: 14px 7px 12px 7px;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      #date-time {
+        font-size: 0.8rem;
+      }
+    }
+    /* Theme toggle button */
+    #theme-toggle {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.5rem;
+      user-select: none;
+      color: var(--main);
+      transition: color 0.3s;
+    }
+    #theme-toggle:hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button id="theme-toggle" title="Toggle light/dark mode">🌙</button>
+    <h1>Task Tracker 📝</h1>
+    <div id="date-time" aria-live="polite" aria-atomic="true"></div>
+    <div class="input-row">
+      <input type="text" id="task-input" placeholder="Add a new task..." maxlength="60" aria-label="New task input" />
+      <button id="add-btn" aria-label="Add task button">Add</button>
+    </div>
+    <ul class="tasks" id="task-list" aria-live="polite" aria-relevant="additions removals"></ul>
+    <div class="filter-row" role="group" aria-label="Filter tasks">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="completed">Completed</button>
+    </div>
+  </div>
+
+  <script>
+    // Task Tracker with Dark/Light Mode and DateTime Display
+
+    // State
+    let tasks = [];
+    let filter = "all";
+
+    // DOM Elements
+    const input = document.getElementById("task-input");
+    const addBtn = document.getElementById("add-btn");
+    const list = document.getElementById("task-list");
+    const filterButtons = document.querySelectorAll(".filter-row button");
+    const dateTimeElem = document.getElementById("date-time");
+    const themeBtn = document.getElementById("theme-toggle");
+
+    // Load from localStorage
+    function loadTasks() {
+      const saved = localStorage.getItem("tasks");
+      if (saved) {
+        tasks = JSON.parse(saved);
+      }
+    }
+
+    // Save to localStorage
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    // Add new task
+    function addTask(text) {
+      tasks.push({
+        id: Date.now(),
+        text: text,
+        completed: false,
+      });
+      saveTasks();
+      render();
+    }
+
+    // Delete task by id
+    function deleteTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+      saveTasks();
+      render();
+    }
+
+    // Toggle complete state
+    function toggleTask(id) {
+      tasks = tasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      );
+      saveTasks();
+      render();
+    }
+
+    // Update task text
+    function updateTask(id, newText) {
+      tasks = tasks.map((task) =>
+        task.id === id ? { ...task, text: newText } : task
+      );
+      saveTasks();
+      render();
+    }
+
+    // Set active filter
+    function setFilter(f) {
+      filter = f;
+      filterButtons.forEach((btn) =>
+        btn.classList.toggle("active", btn.getAttribute("data-filter") === f)
+      );
+      render();
+    }
+
+    // Get tasks based on filter
+    function getFilteredTasks() {
+      if (filter === "active") return tasks.filter((t) => !t.completed);
+      if (filter === "completed") return tasks.filter((t) => t.completed);
+      return tasks;
+    }
+
+    // Create task list item
+    function createTaskItem(task) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "listitem");
+
+      const infoDiv = document.createElement("div");
+      infoDiv.className = "task-info";
+
+      // Checkbox
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = task.completed;
+      checkbox.id = "chk_" + task.id;
+      checkbox.setAttribute("aria-label", task.text + (task.completed ? " completed" : " not completed"));
+      checkbox.addEventListener("change", () => toggleTask(task.id));
+
+      // Label
+      const label = document.createElement("label");
+      label.htmlFor = checkbox.id;
+      label.textContent = task.text;
+      label.tabIndex = 0;
+
+      // Double-click to edit
+      label.addEventListener("dblclick", () => enterEditMode(task, label));
+
+      infoDiv.appendChild(checkbox);
+      infoDiv.appendChild(label);
+
+      // Actions div
+      const actionDiv = document.createElement("div");
+      actionDiv.className = "task-actions";
+
+      // Edit button
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "✏️";
+      editBtn.title = "Edit";
+      editBtn.setAttribute("aria-label", "Edit task: " + task.text);
+      editBtn.addEventListener("click", () => enterEditMode(task, label));
+
+      // Delete button
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "🗑️";
+      delBtn.title = "Delete";
+      delBtn.setAttribute("aria-label", "Delete task: " + task.text);
+      delBtn.addEventListener("click", () => deleteTask(task.id));
+
+      actionDiv.appendChild(editBtn);
+      actionDiv.appendChild(delBtn);
+
+      li.appendChild(infoDiv);
+      li.appendChild(actionDiv);
+
+      return li;
+    }
+
+    // Enable editing mode on a task label
+    function enterEditMode(task, label) {
+      const parent = label.parentNode;
+      parent.removeChild(label);
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = task.text;
+      input.className = "edit-input";
+      input.maxLength = 60;
+      parent.appendChild(input);
+      input.focus();
+
+      // Save changes on Enter, cancel on Escape, or blur (loss of focus)
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && input.value.trim()) {
+          updateTask(task.id, input.value.trim());
+        } else if (e.key === "Escape") {
+          render();
+        }
+      });
+
+      input.addEventListener("blur", () => render());
+    }
+
+    // Render tasks list based on filter
+    function render() {
+      list.innerHTML = "";
+      getFilteredTasks().forEach((task) => {
+        list.appendChild(createTaskItem(task));
+      });
+    }
+
+    // Display current date and time, updates every second
+    function updateDateTime() {
+      const now = new Date();
+      const options = {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      };
+      dateTimeElem.textContent = now.toLocaleDateString(undefined, options);
+    }
+
+    // Theme toggle code
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const savedTheme = localStorage.getItem("theme") || (prefersDark ? "dark" : "light");
+
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+      localStorage.setItem("theme", theme);
+    }
+
+    themeBtn.onclick = function () {
+      const current = document.body.getAttribute("data-theme");
+      setTheme(current === "dark" ? "light" : "dark");
+    };
+
+    // Event Listeners
+    addBtn.onclick = function () {
+      const val = input.value.trim();
+      if (val) {
+        addTask(val);
+        input.value = "";
+        input.focus();
+      }
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addBtn.onclick();
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => setFilter(btn.getAttribute("data-filter")));
+    });
+
+    // Init
+    loadTasks();
+    setTheme(savedTheme);
+    render();
+    updateDateTime();
+    setInterval(updateDateTime, 1000); // update every second
+  </script>
+</body>
+</html>
